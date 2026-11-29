@@ -3,6 +3,7 @@
 Usage:
     python plot_stress_strain.py                 # all stress_strain_*K.txt here
     python plot_stress_strain.py -o curves.png stress_strain_300K.txt ...
+    python plot_stress_strain.py --csv summary.csv   # also save the table
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -10,6 +11,7 @@ from the row number: one row every 100 steps of 1 fs at erate 0.01 ps^-1,
 i.e. 0.001 strain per row.
 """
 import argparse
+import csv
 import glob
 import os
 import re
@@ -70,6 +72,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
     ap.add_argument("-o", "--out", default="stress_strain.png", help="output image")
+    ap.add_argument("--csv", help="also write the printed table to this CSV file")
     args = ap.parse_args()
 
     files = args.files or glob.glob("stress_strain_*K.txt")
@@ -84,25 +87,39 @@ def main():
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}")
-    plotted = 0
+    rows = []
     for f in files:
         try:
             strain, stress, rebuilt = load(f)
         except ValueError as e:
             print(f"skipped {e}", file=sys.stderr)
             continue
-        plotted += 1
         i = first_yield(stress)
         e = elastic_modulus(strain, stress)
+        t = temperature(f)
+        rows.append({
+            "file": f,
+            "temperature_K": t if t is not None else "",
+            "elastic_modulus_GPa": round(e, 2) if e is not None else "",
+            "yield_peak_GPa": round(float(stress[i]), 4),
+            "strain_at_peak": round(float(strain[i]), 4),
+            "strain_rebuilt": rebuilt,
+        })
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{note}")
-        t = temperature(f)
         (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t else f)
         ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
 
-    if not plotted:
+    if not rows:
         ap.error("none of the files had any data rows")
+
+    if args.csv:
+        with open(args.csv, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        print(f"saved {args.csv}")
 
     ax.set_xlabel("Engineering strain")
     ax.set_ylabel("Stress (GPa)")

@@ -26,7 +26,7 @@ lmp -var T 600 -in in.cu_tensile.txt
 lmp -var T 900 -in in.cu_tensile.txt
 ```
 
-Then `python plot_stress_strain.py` (needs numpy and matplotlib) plots every `stress_strain_*K.txt` in the folder to `stress_strain.png` and prints, for each curve, the elastic (Young's) modulus from a straight-line fit over the first 2% strain and the first yield peak. It rebuilds the strain from the row number for the older files described above. On the committed data it gives:
+Then `python plot_stress_strain.py` (needs numpy and matplotlib) plots every `stress_strain_*K.txt` in the folder to `stress_strain.png` and prints, for each curve, the elastic (Young's) modulus from a straight-line fit over the first 2% strain and the first yield peak. It rebuilds the strain from the row number for the older files described above. Add `--csv summary.csv` to also save that table as a CSV. On the committed data it gives:
 
 | Temperature | Elastic modulus (GPa) | Yield peak (GPa) | Strain at peak |
 |---|---|---|---|

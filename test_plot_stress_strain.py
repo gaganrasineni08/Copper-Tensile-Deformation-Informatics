@@ -1,5 +1,6 @@
 """Checks for plot_stress_strain.py. Run with `python -m pytest` or `python test_plot_stress_strain.py`."""
 import contextlib
+import csv
 import io
 import os
 import sys
@@ -88,6 +89,29 @@ def test_main_skips_empty_file():
             sys.argv = argv
         assert "skipped" in err.getvalue() and "600K" in err.getvalue()
         assert os.path.exists(out)
+
+
+def test_main_writes_summary_csv():
+    here = os.path.dirname(os.path.abspath(__file__))
+    files = [os.path.join(here, f"stress_strain_{t}K.txt") for t in (900, 300, 600)]
+    with tempfile.TemporaryDirectory() as tmp:
+        out_csv = os.path.join(tmp, "summary.csv")
+        argv = sys.argv
+        sys.argv = ["plot", "-o", os.path.join(tmp, "curves.png"), "--csv", out_csv, *files]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                main()
+        finally:
+            sys.argv = argv
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert [r["temperature_K"] for r in rows] == ["300", "600", "900"]
+    assert list(rows[0]) == [
+        "file", "temperature_K", "elastic_modulus_GPa",
+        "yield_peak_GPa", "strain_at_peak", "strain_rebuilt",
+    ]
+    assert [round(float(r["elastic_modulus_GPa"]), 1) for r in rows] == [70.2, 57.2, 50.1]
+    assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
 
 
 def test_first_yield_ignores_later_reloading_peak():
