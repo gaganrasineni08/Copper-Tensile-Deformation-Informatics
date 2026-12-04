@@ -6,13 +6,13 @@ This repository contains a fully automated computational framework designed to s
 * **Molecular Dynamics Engine:** LAMMPS (utilizing NPT ensembles and a 1 fs timestep)
 * **Interatomic Potential:** NIST-validated Mishin EAM Copper Potential (`Cu01.eam.alloy`)
 * **Visual Analytics:** OVITO (Dislocation Extraction Algorithm [DXA] & Virial Stress Mapping)
-* **Data Processing:** Excel Automated Feature Extraction
+* **Data Processing:** Python (`plot_stress_strain.py`, numpy + matplotlib) for the curves, elastic modulus and yield peaks; the original master graph was made in Excel
 
 ## Project Workflow & Methodology
 1. **Simulation Execution:** Applied a uniform tensile deformation rate of 10^9 s^-1 along the Z-axis of a pristine FCC Copper lattice.
 2. **Parametric Thermal Sweep:** Conducted identical mechanical loading profiles across a strictly controlled temperature gradient: **300K (Ambient)**, **600K (Intermediate)**, and **900K (Extreme)**.
 3. **Atomic Defect Tracking:** Implemented a Dislocation Extraction Algorithm (DXA) in OVITO to strip away structurally perfect FCC atoms, successfully isolating Shockley partial dislocations and tracking stacking fault trends.
-4. **Macroscopic Engineering Graphs:** Extracted automated text dumps to plot smooth True Stress vs. Engineering Strain curves, highlighting the onset of structural yield limits.
+4. **Macroscopic Engineering Graphs:** Extracted automated text dumps to plot True Stress (`-pzz`, in GPa) vs. Engineering Strain curves, highlighting the onset of structural yield limits (see [Re-running and plotting](#re-running-and-plotting)).
 
 ### Note on the strain column in `stress_strain_*K.txt`
 The committed data files were written by an earlier version of `in.cu_tensile.txt` that defined `L0` as an equal-style variable, which LAMMPS re-evaluates on every use, so the first (strain) column is always ~0. The script now freezes `L0` at the start of deformation. For the existing files the strain can be recovered from the row number: rows are printed every 100 steps of 1 fs at `erate 0.01` ps^-1, so the engineering strain of data row *n* (counting from 0) is `0.001 * n`, reaching 0.25 at the last row. Re-running the script produces the correct strain column directly.
@@ -54,4 +54,6 @@ Then `python plot_stress_strain.py` (needs numpy and matplotlib) plots every `st
 ![OVITO 900K Analysis](ovito_snapshot(900k).jpg)
 
 ### Macroscopic Stress-Strain Relationship (Excel Master Graph)
+Made in Excel from the original data files, whose strain column was ~0 (see the note above). `python plot_stress_strain.py` redraws the curves with the rebuilt strain.
+
 ![Excel Stress Strain Graph](master_graph.png)
