@@ -114,6 +114,36 @@ def test_main_writes_summary_csv():
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
 
 
+def _run_main(*args):
+    argv = sys.argv
+    sys.argv = ["plot", *args]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            main()
+    finally:
+        sys.argv = argv
+
+
+def test_main_drop_gpa_option():
+    # With a huge threshold the curve never "drops", so the 600 K pick moves
+    # from the first yield peak (7.45 GPa) to the later re-loading peak.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_600K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_csv = os.path.join(tmp, "summary.csv")
+        _run_main("-o", os.path.join(tmp, "c.png"), "--csv", out_csv,
+                  "--drop-gpa", "100", data)
+        with open(out_csv, newline="") as f:
+            (row,) = list(csv.DictReader(f))
+    assert round(float(row["yield_peak_GPa"]), 2) == 8.01
+    assert round(float(row["strain_at_peak"]), 3) == 0.232
+
+
+def test_main_rejects_non_positive_drop_gpa():
+    with pytest.raises(SystemExit):
+        _run_main("--drop-gpa", "0")
+
+
 def test_first_yield_ignores_later_reloading_peak():
     # Rises to 9, drops to 3, then climbs to 10: the yield is the first peak.
     stress = np.array([0, 3, 6, 9, 8.5, 5, 3, 6, 10])
