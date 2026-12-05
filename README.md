@@ -34,7 +34,7 @@ Then `python plot_stress_strain.py` (needs numpy and matplotlib) plots every `st
 | 600 K | 57.2 | 7.45 | 0.115 |
 | 900 K | 50.1 | 5.07 | 0.092 |
 
-`python -m pytest test_plot_stress_strain.py` checks the strain rebuild, the modulus fit, the yield-peak pick and the values in this table. GitHub Actions (`.github/workflows/tests.yml`) runs these tests and the plot script on every push.
+`python -m pytest test_plot_stress_strain.py` checks the strain rebuild, the modulus fit, the yield-peak pick and the values in this table. GitHub Actions (`.github/workflows/tests.yml`) runs these tests and the plot script on every push, and keeps the plot as a `stress-strain-plot` artifact on the run page.
 
 ## Key Insights & Scientific Conclusions
 * **Thermal Softening Verifications:** The quantitative data proves a stark reduction in maximum yield strength as the environment shifts from 300K to 900K.

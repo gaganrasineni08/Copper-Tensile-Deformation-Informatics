@@ -18,3 +18,9 @@ jobs:
         run: python -m pytest -q test_plot_stress_strain.py
       - name: Plot the committed curves
         run: python plot_stress_strain.py -o stress_strain.png
+      - name: Upload the plot
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-strain-plot
+          path: stress_strain.png
+          if-no-files-found: error
