@@ -27,14 +27,23 @@ STRAIN_PER_ROW = 0.001  # 100 steps * 0.001 ps * 0.01 ps^-1
 def load(path):
     """Return (strain, stress_GPa, rebuilt) for one fix-print file.
 
-    Raises ValueError for a file with no data rows or fewer than two columns,
-    e.g. the header-only file left behind when a LAMMPS run is stopped early."""
+    Rows whose strain or stress is nan/inf (LAMMPS prints these once a run
+    blows up) are dropped, so they cannot poison the running maximum or the
+    modulus fit. Raises ValueError for a file with no usable data rows or
+    fewer than two columns, e.g. the header-only file left behind when a
+    LAMMPS run is stopped early."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)  # numpy's "Empty input file"
         data = np.loadtxt(path, comments="#", ndmin=2)
     if data.shape[0] == 0 or data.shape[1] < 2:
         raise ValueError(f"{path}: no strain/stress rows found")
-    strain, stress = data[:, 0], data[:, 1]
+    finite = np.isfinite(data[:, 0]) & np.isfinite(data[:, 1])
+    if not finite.any():
+        raise ValueError(f"{path}: no strain/stress rows found (all nan/inf)")
+    if not finite.all():
+        print(f"{path}: dropped {np.count_nonzero(~finite)} nan/inf row(s)",
+              file=sys.stderr)
+    strain, stress = data[finite, 0], data[finite, 1]
     rebuilt = bool(np.all(np.abs(strain) < 1e-9)) and len(strain) > 1
     if rebuilt:
         strain = STRAIN_PER_ROW * np.arange(len(strain))

@@ -70,6 +70,31 @@ def test_load_rejects_single_column():
         os.remove(path)
 
 
+def test_load_drops_nan_rows():
+    # A run that blew up prints "nan" for -pzz; those rows must not reach
+    # first_yield, where one nan would turn the running maximum into nan.
+    path = _write([(0, 0.1), (0.002, 0.5), (0.004, "nan"), (0.006, "inf")])
+    try:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            strain, stress, rebuilt = load(path)
+    finally:
+        os.remove(path)
+    assert not rebuilt
+    assert np.allclose(strain, [0, 0.002])
+    assert np.allclose(stress, [0.1, 0.5])
+    assert "dropped 2" in err.getvalue()
+    assert first_yield(stress) == 1
+
+
+def test_load_rejects_all_nan_file():
+    path = _write([("nan", "nan"), ("nan", "nan")])
+    try:
+        with pytest.raises(ValueError, match="all nan"):
+            load(path)
+    finally:
+        os.remove(path)
+
+
 def test_main_skips_empty_file():
     # An empty file next to good ones is reported and skipped, not a crash.
     here = os.path.dirname(os.path.abspath(__file__))
