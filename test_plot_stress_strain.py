@@ -164,6 +164,17 @@ def test_main_drop_gpa_option():
     assert round(float(row["strain_at_peak"]), 3) == 0.232
 
 
+def test_main_creates_missing_output_folders():
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_png = os.path.join(tmp, "results", "plots", "curves.png")
+        out_csv = os.path.join(tmp, "results", "tables", "summary.csv")
+        _run_main("-o", out_png, "--csv", out_csv, data)
+        assert os.path.exists(out_png)
+        assert os.path.exists(out_csv)
+
+
 def test_main_rejects_non_positive_drop_gpa():
     with pytest.raises(SystemExit):
         _run_main("--drop-gpa", "0")

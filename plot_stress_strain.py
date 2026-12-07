@@ -78,6 +78,15 @@ def temperature(path):
     return int(found[-1]) if found else None
 
 
+def _make_parent_dir(path):
+    """Create the folder an output file goes into, e.g. results/ for
+    -o results/curves.png, so a fresh folder does not end the run with a
+    FileNotFoundError after every curve has already been analysed."""
+    parent = os.path.dirname(path)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
@@ -132,6 +141,7 @@ def main():
         ap.error("none of the files had any data rows")
 
     if args.csv:
+        _make_parent_dir(args.csv)
         with open(args.csv, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
@@ -144,6 +154,7 @@ def main():
     ax.legend()
     ax.grid(alpha=0.3)
     fig.tight_layout()
+    _make_parent_dir(args.out)
     fig.savefig(args.out, dpi=150)
     print(f"saved {args.out}")
 
