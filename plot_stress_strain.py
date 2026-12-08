@@ -5,6 +5,7 @@ Usage:
     python plot_stress_strain.py -o curves.png stress_strain_300K.txt ...
     python plot_stress_strain.py --csv summary.csv   # also save the table
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
+    python plot_stress_strain.py --fit-strain 0.01   # fit E over the first 1% only
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -97,9 +98,16 @@ def main():
         help="how far (GPa) the stress must fall below its running maximum "
              "to count as yielding (default 1.0)",
     )
+    ap.add_argument(
+        "--fit-strain", type=float, default=0.02,
+        help="fit the elastic modulus over strain 0..this value "
+             "(default 0.02, i.e. the first 2%%)",
+    )
     args = ap.parse_args()
     if args.drop_gpa <= 0:
         ap.error("--drop-gpa must be greater than 0")
+    if args.fit_strain <= 0:
+        ap.error("--fit-strain must be greater than 0")
 
     files = args.files or glob.glob("stress_strain_*K.txt")
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
@@ -121,7 +129,7 @@ def main():
             print(f"skipped {e}", file=sys.stderr)
             continue
         i = first_yield(stress, args.drop_gpa)
-        e = elastic_modulus(strain, stress)
+        e = elastic_modulus(strain, stress, args.fit_strain)
         t = temperature(f)
         rows.append({
             "file": f,

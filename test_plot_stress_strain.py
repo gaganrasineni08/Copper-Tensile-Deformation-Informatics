@@ -180,6 +180,32 @@ def test_main_rejects_non_positive_drop_gpa():
         _run_main("--drop-gpa", "0")
 
 
+def test_main_fit_strain_option():
+    # A narrower fit window changes the 300 K modulus; too narrow a window
+    # (fewer than three points) leaves the CSV cell empty instead of crashing.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_csv = os.path.join(tmp, "summary.csv")
+        _run_main("-o", os.path.join(tmp, "c.png"), "--csv", out_csv,
+                  "--fit-strain", "0.01", data)
+        with open(out_csv, newline="") as f:
+            (row,) = list(csv.DictReader(f))
+        strain, stress, _ = load(data)
+        assert float(row["elastic_modulus_GPa"]) == pytest.approx(
+            elastic_modulus(strain, stress, 0.01), abs=0.01)
+        _run_main("-o", os.path.join(tmp, "c.png"), "--csv", out_csv,
+                  "--fit-strain", "0.0015", data)
+        with open(out_csv, newline="") as f:
+            (row,) = list(csv.DictReader(f))
+        assert row["elastic_modulus_GPa"] == ""
+
+
+def test_main_rejects_non_positive_fit_strain():
+    with pytest.raises(SystemExit):
+        _run_main("--fit-strain", "-0.01")
+
+
 def test_first_yield_ignores_later_reloading_peak():
     # Rises to 9, drops to 3, then climbs to 10: the yield is the first peak.
     stress = np.array([0, 3, 6, 9, 8.5, 5, 3, 6, 10])
