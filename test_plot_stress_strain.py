@@ -175,6 +175,22 @@ def test_main_creates_missing_output_folders():
         assert os.path.exists(out_csv)
 
 
+def test_main_skips_repeated_files():
+    # The same file named twice (once through a different spelling) gives one row.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    again = os.path.join(here, ".", "stress_strain_300K.txt")
+    other = os.path.join(here, "stress_strain_600K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_csv = os.path.join(tmp, "summary.csv")
+        _run_main("-o", os.path.join(tmp, "c.png"), "--csv", out_csv,
+                  data, other, again)
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert [r["temperature_K"] for r in rows] == ["300", "600"]
+    assert rows[0]["file"] == data
+
+
 def test_main_rejects_non_positive_drop_gpa():
     with pytest.raises(SystemExit):
         _run_main("--drop-gpa", "0")

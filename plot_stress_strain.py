@@ -88,6 +88,22 @@ def _make_parent_dir(path):
         os.makedirs(parent, exist_ok=True)
 
 
+def _unique(paths):
+    """Drop repeated input files, e.g. the 300 K file in
+    `stress_strain_*K.txt stress_strain_300K.txt` or `./a.txt a.txt`, so a
+    curve is not plotted twice and does not get two rows in the table and
+    CSV. Paths count as the same file when they resolve to the same real
+    path; the first spelling given is kept."""
+    seen = set()
+    out = []
+    for p in paths:
+        key = os.path.realpath(p)
+        if key not in seen:
+            seen.add(key)
+            out.append(p)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
@@ -109,7 +125,7 @@ def main():
     if args.fit_strain <= 0:
         ap.error("--fit-strain must be greater than 0")
 
-    files = args.files or glob.glob("stress_strain_*K.txt")
+    files = _unique(args.files or glob.glob("stress_strain_*K.txt"))
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
     if not files:
         ap.error("no stress_strain_*K.txt files found")
