@@ -32,10 +32,19 @@ def load(path):
     blows up) are dropped, so they cannot poison the running maximum or the
     modulus fit. Raises ValueError for a file with no usable data rows or
     fewer than two columns, e.g. the header-only file left behind when a
-    LAMMPS run is stopped early."""
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", UserWarning)  # numpy's "Empty input file"
-        data = np.loadtxt(path, comments="#", ndmin=2)
+    LAMMPS run is stopped early, and for a file that is missing or cannot be
+    read (a mistyped name, a folder), so main() reports and skips it like an
+    empty file instead of stopping the whole run with a traceback."""
+    if os.path.isdir(path):
+        raise ValueError(f"{path}: is a folder, not a data file")
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)  # numpy's "Empty input file"
+            data = np.loadtxt(path, comments="#", ndmin=2)
+    except FileNotFoundError as e:
+        raise ValueError(f"{path}: file not found") from e
+    except OSError as e:
+        raise ValueError(f"{path}: cannot be read ({e.strerror or e})") from e
     if data.shape[0] == 0 or data.shape[1] < 2:
         raise ValueError(f"{path}: no strain/stress rows found")
     finite = np.isfinite(data[:, 0]) & np.isfinite(data[:, 1])

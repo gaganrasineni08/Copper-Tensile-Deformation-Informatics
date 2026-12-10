@@ -116,6 +116,35 @@ def test_main_skips_empty_file():
         assert os.path.exists(out)
 
 
+def test_load_rejects_missing_file_and_folder():
+    with tempfile.TemporaryDirectory() as tmp:
+        with pytest.raises(ValueError, match="no_such_300K.txt"):
+            load(os.path.join(tmp, "no_such_300K.txt"))
+        with pytest.raises(ValueError, match="folder"):
+            load(tmp)
+
+
+def test_main_skips_missing_file():
+    # A mistyped name is reported and skipped; the good curve is still analysed.
+    here = os.path.dirname(os.path.abspath(__file__))
+    good = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        missing = os.path.join(tmp, "stress_strain_60OK.txt")
+        out_csv = os.path.join(tmp, "summary.csv")
+        err = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["plot", "-o", os.path.join(tmp, "c.png"), "--csv", out_csv, good, missing]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                main()
+        finally:
+            sys.argv = argv
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert "skipped" in err.getvalue() and "60OK" in err.getvalue()
+    assert [r["temperature_K"] for r in rows] == ["300"]
+
+
 def test_main_writes_summary_csv():
     here = os.path.dirname(os.path.abspath(__file__))
     files = [os.path.join(here, f"stress_strain_{t}K.txt") for t in (900, 300, 600)]
