@@ -7,6 +7,9 @@ Usage:
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
     python plot_stress_strain.py --fit-strain 0.01   # fit E over the first 1% only
 
+The table and CSV give, per curve, the elastic modulus, the first yield
+peak and the strain at it, and the energy absorbed up to that peak.
+
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
 from the row number: one row every 100 steps of 1 fs at erate 0.01 ps^-1,
@@ -80,6 +83,17 @@ def elastic_modulus(strain, stress, max_strain=0.02):
     return float(np.polyfit(strain[mask], stress[mask], 1)[0])
 
 
+def energy_to_peak(strain, stress, peak):
+    """Strain energy density absorbed up to index peak, in GJ/m^3 (GPa times
+    strain): the trapezoid-rule area under the curve from the first point to
+    the yield peak. It sums the elastic energy stored before yielding and is
+    a simple way to compare how much work each temperature takes to yield."""
+    if peak < 1:
+        return 0.0
+    s, p = strain[: peak + 1], stress[: peak + 1]
+    return float(np.sum(np.diff(s) * (p[1:] + p[:-1]) / 2))
+
+
 def temperature(path):
     """Temperature in K from the file name, e.g. stress_strain_600K.txt -> 600.
     Only the base name is looked at, so a folder such as runs/300K_old/ does
@@ -145,7 +159,8 @@ def main():
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(7, 4.5))
-    print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}")
+    print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
+          f"{'W (GJ/m3)':>11}")
     rows = []
     for f in files:
         try:
@@ -155,6 +170,7 @@ def main():
             continue
         i = first_yield(stress, args.drop_gpa)
         e = elastic_modulus(strain, stress, args.fit_strain)
+        w = energy_to_peak(strain, stress, i)
         t = temperature(f)
         rows.append({
             "file": f,
@@ -162,11 +178,12 @@ def main():
             "elastic_modulus_GPa": round(e, 2) if e is not None else "",
             "yield_peak_GPa": round(float(stress[i]), 4),
             "strain_at_peak": round(float(strain[i]), 4),
+            "energy_to_peak_GJ_per_m3": round(w, 4),
             "strain_rebuilt": rebuilt,
         })
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""
-        print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{note}")
+        print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t else f)
         ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
 

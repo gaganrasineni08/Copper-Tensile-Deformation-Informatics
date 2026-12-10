@@ -12,6 +12,7 @@ import pytest
 from plot_stress_strain import (
     STRAIN_PER_ROW,
     elastic_modulus,
+    energy_to_peak,
     first_yield,
     load,
     main,
@@ -162,10 +163,12 @@ def test_main_writes_summary_csv():
     assert [r["temperature_K"] for r in rows] == ["300", "600", "900"]
     assert list(rows[0]) == [
         "file", "temperature_K", "elastic_modulus_GPa",
-        "yield_peak_GPa", "strain_at_peak", "strain_rebuilt",
+        "yield_peak_GPa", "strain_at_peak", "energy_to_peak_GJ_per_m3",
+        "strain_rebuilt",
     ]
     assert [round(float(r["elastic_modulus_GPa"]), 1) for r in rows] == [70.2, 57.2, 50.1]
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
+    assert [round(float(r["energy_to_peak_GJ_per_m3"]), 3) for r in rows] == [0.569, 0.439, 0.228]
 
 
 def _run_main(*args):
@@ -266,6 +269,14 @@ def test_elastic_modulus_of_a_straight_line():
     stress = 70.0 * strain
     stress[strain > 0.02] = 0.0  # past the fit window, must not count
     assert elastic_modulus(strain, stress) == pytest.approx(70.0)
+
+
+def test_energy_to_peak_of_a_straight_line():
+    # Linear elastic loading to 0.1 strain at 50 GPa: area = 0.5 * 0.1 * 5 = 0.25.
+    strain = np.linspace(0, 0.1, 11)
+    stress = 50 * strain
+    assert energy_to_peak(strain, stress, 10) == pytest.approx(0.25)
+    assert energy_to_peak(strain, stress, 0) == 0.0
 
 
 def test_elastic_modulus_needs_three_points():
