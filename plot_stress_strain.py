@@ -97,8 +97,11 @@ def energy_to_peak(strain, stress, peak):
 def temperature(path):
     """Temperature in K from the file name, e.g. stress_strain_600K.txt -> 600.
     Only the base name is looked at, so a folder such as runs/300K_old/ does
-    not hide the real temperature, and the last NNNK in the name wins."""
-    found = re.findall(r"(\d+)K", os.path.basename(path))
+    not hide the real temperature, and the last NNNK in the name wins. A
+    lower-case k counts too (stress_strain_300k.txt, as in the OVITO
+    snapshot names), but only right after the digits and not inside a
+    longer word, so run_12kpts.txt has no temperature."""
+    found = re.findall(r"(\d+)[Kk](?![A-Za-z])", os.path.basename(path))
     return int(found[-1]) if found else None
 
 
@@ -184,7 +187,7 @@ def main():
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
-        (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t else f)
+        (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t is not None else f)
         ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
 
     if not rows:

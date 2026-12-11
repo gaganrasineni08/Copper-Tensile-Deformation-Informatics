@@ -296,6 +296,13 @@ def test_temperature_from_name():
     assert temperature("curves.txt") is None
 
 
+def test_temperature_lower_case_k():
+    assert temperature("stress_strain_300k.txt") == 300
+    assert temperature("cu_0k.txt") == 0
+    # "k" starting a longer word is not a temperature
+    assert temperature("run_12kpts.txt") is None
+
+
 def test_temperature_ignores_the_folder():
     path = os.path.join("runs", "300K_old", "stress_strain_600K.txt")
     assert temperature(path) == 600
