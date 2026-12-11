@@ -14,6 +14,7 @@ from plot_stress_strain import (
     elastic_modulus,
     energy_to_peak,
     first_yield,
+    has_yielded,
     load,
     main,
     temperature,
@@ -164,8 +165,9 @@ def test_main_writes_summary_csv():
     assert list(rows[0]) == [
         "file", "temperature_K", "elastic_modulus_GPa",
         "yield_peak_GPa", "strain_at_peak", "energy_to_peak_GJ_per_m3",
-        "strain_rebuilt",
+        "strain_rebuilt", "yielded",
     ]
+    assert [r["yielded"] for r in rows] == ["True", "True", "True"]
     assert [round(float(r["elastic_modulus_GPa"]), 1) for r in rows] == [70.2, 57.2, 50.1]
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
     assert [round(float(r["energy_to_peak_GJ_per_m3"]), 3) for r in rows] == [0.569, 0.439, 0.228]
@@ -194,6 +196,7 @@ def test_main_drop_gpa_option():
             (row,) = list(csv.DictReader(f))
     assert round(float(row["yield_peak_GPa"]), 2) == 8.01
     assert round(float(row["strain_at_peak"]), 3) == 0.232
+    assert row["yielded"] == "False"
 
 
 def test_main_creates_missing_output_folders():
@@ -262,6 +265,13 @@ def test_first_yield_ignores_later_reloading_peak():
 
 def test_first_yield_without_a_drop_is_the_maximum():
     assert first_yield(np.array([0.0, 1.0, 2.0, 1.5])) == 2
+
+
+def test_has_yielded():
+    assert has_yielded(np.array([0.0, 3.0, 1.5, 2.0]))
+    assert not has_yielded(np.array([0.0, 3.0, 2.5, 2.8]))
+    assert has_yielded(np.array([0.0, 3.0, 2.5, 2.8]), drop_gpa=0.4)
+    assert not has_yielded(np.array([0.0, 1.0, 2.0]))
 
 
 def test_elastic_modulus_of_a_straight_line():

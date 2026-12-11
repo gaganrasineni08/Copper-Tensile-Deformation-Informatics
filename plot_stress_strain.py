@@ -8,7 +8,9 @@ Usage:
     python plot_stress_strain.py --fit-strain 0.01   # fit E over the first 1% only
 
 The table and CSV give, per curve, the elastic modulus, the first yield
-peak and the strain at it, and the energy absorbed up to that peak.
+peak and the strain at it, and the energy absorbed up to that peak. A curve
+that never drops more than --drop-gpa below its maximum has not yielded; it
+is flagged, and its "peak" is just the highest stress reached.
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -71,6 +73,15 @@ def first_yield(stress, drop_gpa=1.0):
     dropped = np.nonzero(stress < running - drop_gpa)[0]
     end = dropped[0] if len(dropped) else len(stress)
     return int(np.argmax(stress[:end]))
+
+
+def has_yielded(stress, drop_gpa=1.0):
+    """True when the stress falls more than drop_gpa below its running maximum
+    somewhere, i.e. the curve really yields. When it does not (a run stopped
+    early, or a large --drop-gpa), first_yield() just returns the curve
+    maximum, which is not a yield point and is flagged in the output."""
+    running = np.maximum.accumulate(stress)
+    return bool(np.any(stress < running - drop_gpa))
 
 
 def elastic_modulus(strain, stress, max_strain=0.02):
@@ -174,6 +185,7 @@ def main():
         i = first_yield(stress, args.drop_gpa)
         e = elastic_modulus(strain, stress, args.fit_strain)
         w = energy_to_peak(strain, stress, i)
+        yielded = has_yielded(stress, args.drop_gpa)
         t = temperature(f)
         rows.append({
             "file": f,
@@ -183,9 +195,12 @@ def main():
             "strain_at_peak": round(float(strain[i]), 4),
             "energy_to_peak_GJ_per_m3": round(w, 4),
             "strain_rebuilt": rebuilt,
+            "yielded": yielded,
         })
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""
+        if not yielded:
+            note += "  (no yield drop found: peak is the curve maximum)"
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t is not None else f)
         ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
