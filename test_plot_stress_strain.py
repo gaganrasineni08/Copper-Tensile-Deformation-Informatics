@@ -293,6 +293,13 @@ def test_elastic_modulus_needs_three_points():
     assert elastic_modulus(np.array([0.0, 0.01]), np.array([0.0, 0.7])) is None
 
 
+def test_elastic_modulus_needs_varying_strain():
+    # A strain column stuck at one value gives no slope to fit: numpy either
+    # returns garbage (non-zero value) or raises LinAlgError (all zeros).
+    assert elastic_modulus(np.full(4, 0.01), np.array([1.0, 2.0, 3.0, 4.0])) is None
+    assert elastic_modulus(np.zeros(4), np.array([1.0, 2.0, 3.0, 4.0])) is None
+
+
 def test_committed_data_elastic_modulus():
     here = os.path.dirname(os.path.abspath(__file__))
     expected = {300: 70.2, 600: 57.2, 900: 50.1}  # table in the README

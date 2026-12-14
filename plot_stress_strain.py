@@ -87,9 +87,12 @@ def has_yielded(stress, drop_gpa=1.0):
 def elastic_modulus(strain, stress, max_strain=0.02):
     """Young's modulus in GPa: slope of a straight-line fit to the points with
     strain <= max_strain (the linear elastic part, well before the yield peak).
-    Returns None when fewer than three points fall in that range."""
+    Returns None when fewer than three points fall in that range, or when
+    they all share one strain value (a stuck strain column): a slope cannot
+    be fitted to those, and numpy would return a meaningless number or
+    raise LinAlgError instead."""
     mask = (strain >= 0) & (strain <= max_strain)
-    if np.count_nonzero(mask) < 3:
+    if np.count_nonzero(mask) < 3 or np.ptp(strain[mask]) == 0:
         return None
     return float(np.polyfit(strain[mask], stress[mask], 1)[0])
 
