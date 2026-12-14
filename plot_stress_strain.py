@@ -10,7 +10,9 @@ Usage:
 The table and CSV give, per curve, the elastic modulus, the first yield
 peak and the strain at it, and the energy absorbed up to that peak. A curve
 that never drops more than --drop-gpa below its maximum has not yielded; it
-is flagged, and its "peak" is just the highest stress reached.
+is flagged, and its "peak" is just the highest stress reached. The CSV also
+has the highest stress anywhere on the curve (max_stress_GPa), which is
+above the yield peak when the curve climbs again after yielding.
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -199,6 +201,7 @@ def main():
             "energy_to_peak_GJ_per_m3": round(w, 4),
             "strain_rebuilt": rebuilt,
             "yielded": yielded,
+            "max_stress_GPa": round(float(np.max(stress)), 4),
         })
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""

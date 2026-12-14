@@ -165,12 +165,14 @@ def test_main_writes_summary_csv():
     assert list(rows[0]) == [
         "file", "temperature_K", "elastic_modulus_GPa",
         "yield_peak_GPa", "strain_at_peak", "energy_to_peak_GJ_per_m3",
-        "strain_rebuilt", "yielded",
+        "strain_rebuilt", "yielded", "max_stress_GPa",
     ]
     assert [r["yielded"] for r in rows] == ["True", "True", "True"]
     assert [round(float(r["elastic_modulus_GPa"]), 1) for r in rows] == [70.2, 57.2, 50.1]
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
     assert [round(float(r["energy_to_peak_GJ_per_m3"]), 3) for r in rows] == [0.569, 0.439, 0.228]
+    # 600 K and 900 K climb again after yielding, above their first peak.
+    assert [round(float(r["max_stress_GPa"]), 2) for r in rows] == [9.46, 8.01, 6.37]
 
 
 def _run_main(*args):
