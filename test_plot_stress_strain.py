@@ -254,6 +254,19 @@ def test_main_fit_strain_option():
         assert row["elastic_modulus_GPa"] == ""
 
 
+def test_main_no_plot_writes_only_the_csv():
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_png = os.path.join(tmp, "c.png")
+        out_csv = os.path.join(tmp, "summary.csv")
+        _run_main("--no-plot", "-o", out_png, "--csv", out_csv, data)
+        assert not os.path.exists(out_png)
+        with open(out_csv, newline="") as f:
+            (row,) = list(csv.DictReader(f))
+    assert row["temperature_K"] == "300"
+
+
 def test_main_rejects_non_positive_fit_strain():
     with pytest.raises(SystemExit):
         _run_main("--fit-strain", "-0.01")

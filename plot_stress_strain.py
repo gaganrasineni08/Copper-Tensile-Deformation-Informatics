@@ -6,6 +6,7 @@ Usage:
     python plot_stress_strain.py --csv summary.csv   # also save the table
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
     python plot_stress_strain.py --fit-strain 0.01   # fit E over the first 1% only
+    python plot_stress_strain.py --no-plot --csv summary.csv  # table only
 
 The table and CSV give, per curve, the elastic modulus, the first yield
 peak and the strain at it, and the energy absorbed up to that peak. A curve
@@ -161,6 +162,11 @@ def main():
         help="fit the elastic modulus over strain 0..this value "
              "(default 0.02, i.e. the first 2%%)",
     )
+    ap.add_argument(
+        "--no-plot", action="store_true",
+        help="only print the table (and write --csv); do not draw or save "
+             "the image, so matplotlib is not needed",
+    )
     args = ap.parse_args()
     if args.drop_gpa <= 0:
         ap.error("--drop-gpa must be greater than 0")
@@ -172,12 +178,14 @@ def main():
     if not files:
         ap.error("no stress_strain_*K.txt files found")
 
-    import matplotlib
+    ax = None
+    if not args.no_plot:
+        import matplotlib
 
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(7, 4.5))
+        fig, ax = plt.subplots(figsize=(7, 4.5))
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
     rows = []
@@ -208,8 +216,10 @@ def main():
         if not yielded:
             note += "  (no yield drop found: peak is the curve maximum)"
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
-        (line,) = ax.plot(strain, stress, lw=1.2, label=f"{t} K" if t is not None else f)
-        ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
+        if ax is not None:
+            (line,) = ax.plot(strain, stress, lw=1.2,
+                              label=f"{t} K" if t is not None else f)
+            ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
 
     if not rows:
         ap.error("none of the files had any data rows")
@@ -222,6 +232,8 @@ def main():
             w.writerows(rows)
         print(f"saved {args.csv}")
 
+    if ax is None:
+        return
     ax.set_xlabel("Engineering strain")
     ax.set_ylabel("Stress (GPa)")
     ax.set_title("Cu tensile test, erate 0.01 ps$^{-1}$")
