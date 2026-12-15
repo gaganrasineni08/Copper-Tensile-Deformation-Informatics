@@ -11,6 +11,7 @@ import pytest
 
 from plot_stress_strain import (
     STRAIN_PER_ROW,
+    _legend_labels,
     elastic_modulus,
     energy_to_peak,
     first_yield,
@@ -326,6 +327,17 @@ def test_committed_data_elastic_modulus():
 def test_temperature_from_name():
     assert temperature("stress_strain_600K.txt") == 600
     assert temperature("curves.txt") is None
+
+
+def test_legend_labels():
+    files = ["stress_strain_600K.txt", "a/stress_strain_300K.txt",
+             "b/stress_strain_300K.txt", "notes.txt"]
+    assert _legend_labels(files) == {
+        "stress_strain_600K.txt": "600 K",
+        "a/stress_strain_300K.txt": "a/stress_strain_300K.txt",
+        "b/stress_strain_300K.txt": "b/stress_strain_300K.txt",
+        "notes.txt": "notes.txt",
+    }
 
 
 def test_temperature_lower_case_k():

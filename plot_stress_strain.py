@@ -147,6 +147,18 @@ def _unique(paths):
     return out
 
 
+def _legend_labels(files):
+    """Legend label for each file: "300 K" from the name, or the file path
+    when the name has no temperature or another file has the same one (two
+    runs at 300 K from different folders would otherwise both read "300 K"
+    and could not be told apart in the plot)."""
+    temps = [temperature(f) for f in files]
+    return {
+        f: f"{t} K" if t is not None and temps.count(t) == 1 else f
+        for f, t in zip(files, temps)
+    }
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
@@ -186,6 +198,7 @@ def main():
         import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots(figsize=(7, 4.5))
+        labels = _legend_labels(files)
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
     rows = []
@@ -217,8 +230,7 @@ def main():
             note += "  (no yield drop found: peak is the curve maximum)"
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         if ax is not None:
-            (line,) = ax.plot(strain, stress, lw=1.2,
-                              label=f"{t} K" if t is not None else f)
+            (line,) = ax.plot(strain, stress, lw=1.2, label=labels[f])
             ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
 
     if not rows:
