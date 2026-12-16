@@ -256,6 +256,24 @@ def test_main_fit_strain_option():
         assert row["elastic_modulus_GPa"] == ""
 
 
+def test_main_flags_a_fit_window_past_the_yield_peak():
+    # The 900 K yield peak is at 0.092 strain: a 0.1 fit window takes in
+    # plastic flow and is marked, the default 0.02 window is not.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_900K.txt")
+    note = "modulus fit window reaches past the yield peak"
+    for fit, flagged in (("0.1", True), ("0.02", False)):
+        out = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", "--fit-strain", fit, data]
+        try:
+            with contextlib.redirect_stdout(out):
+                main()
+        finally:
+            sys.argv = argv
+        assert (note in out.getvalue()) is flagged
+
+
 def test_main_no_plot_writes_only_the_csv():
     here = os.path.dirname(os.path.abspath(__file__))
     data = os.path.join(here, "stress_strain_300K.txt")

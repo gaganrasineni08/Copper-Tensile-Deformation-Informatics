@@ -13,7 +13,9 @@ peak and the strain at it, and the energy absorbed up to that peak. A curve
 that never drops more than --drop-gpa below its maximum has not yielded; it
 is flagged, and its "peak" is just the highest stress reached. The CSV also
 has the highest stress anywhere on the curve (max_stress_GPa), which is
-above the yield peak when the curve climbs again after yielding.
+above the yield peak when the curve climbs again after yielding. If
+--fit-strain is at or past a curve's yield peak, the modulus fit takes in
+plastic flow, so that row is marked in the table.
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -253,6 +255,8 @@ def main():
         note = "  (strain rebuilt from row number)" if rebuilt else ""
         if not yielded:
             note += "  (no yield drop found: peak is the curve maximum)"
+        elif e is not None and strain[i] <= args.fit_strain:
+            note += "  (modulus fit window reaches past the yield peak)"
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         if ax is not None:
             (line,) = ax.plot(strain, stress, lw=1.2, label=labels[f])
