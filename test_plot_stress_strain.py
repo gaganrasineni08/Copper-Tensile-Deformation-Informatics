@@ -11,6 +11,7 @@ import pytest
 
 from plot_stress_strain import (
     STRAIN_PER_ROW,
+    _check_image_name,
     _legend_labels,
     elastic_modulus,
     energy_to_peak,
@@ -266,6 +267,34 @@ def test_main_no_plot_writes_only_the_csv():
         with open(out_csv, newline="") as f:
             (row,) = list(csv.DictReader(f))
     assert row["temperature_K"] == "300"
+
+
+def test_check_image_name():
+    supported = {"png": "", "pdf": "", "svg": ""}
+    assert _check_image_name("curves.png", supported) == "curves.png"
+    assert _check_image_name("out/Curves.PDF", supported) == "out/Curves.PDF"
+    assert _check_image_name("curves", supported) == "curves.png"
+    with pytest.raises(ValueError, match=r"\.txt"):
+        _check_image_name("curves.txt", supported)
+
+
+def test_main_rejects_unsupported_image_format_before_writing():
+    # -o curves.txt used to crash in savefig after the CSV had been written.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out_csv = os.path.join(tmp, "summary.csv")
+        with pytest.raises(SystemExit):
+            _run_main("-o", os.path.join(tmp, "c.txt"), "--csv", out_csv, data)
+        assert os.listdir(tmp) == []
+
+
+def test_main_adds_png_to_a_bare_output_name():
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        _run_main("-o", os.path.join(tmp, "curves"), data)
+        assert os.listdir(tmp) == ["curves.png"]
 
 
 def test_main_rejects_non_positive_fit_strain():

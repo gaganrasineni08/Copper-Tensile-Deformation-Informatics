@@ -159,10 +159,30 @@ def _legend_labels(files):
     }
 
 
+def _check_image_name(path, supported):
+    """Return the image file name to save to, or raise ValueError.
+
+    A name with no extension gets ".png" added: matplotlib saves such a name
+    as PNG with ".png" appended anyway, so this keeps the "saved ..." message
+    true. An extension matplotlib cannot write (e.g. -o curves.txt, or
+    -o summary.csv by mistake) is rejected here, before any file is read,
+    instead of ending the run with a traceback after the analysis."""
+    ext = os.path.splitext(path)[1].lstrip(".").lower()
+    if not ext:
+        return path + ".png"
+    if ext not in supported:
+        raise ValueError(
+            f"cannot save the plot as .{ext}; use one of: "
+            + ", ".join(sorted(supported))
+        )
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
-    ap.add_argument("-o", "--out", default="stress_strain.png", help="output image")
+    ap.add_argument("-o", "--out", default="stress_strain.png", help="output image; the extension picks the format (.png, .pdf, .svg, "
+             "...), and a name with none gets .png")
     ap.add_argument("--csv", help="also write the printed table to this CSV file")
     ap.add_argument(
         "--drop-gpa", type=float, default=1.0,
@@ -198,6 +218,11 @@ def main():
         import matplotlib.pyplot as plt
 
         fig, ax = plt.subplots(figsize=(7, 4.5))
+        try:
+            args.out = _check_image_name(
+                args.out, fig.canvas.get_supported_filetypes())
+        except ValueError as e:
+            ap.error(f"-o/--out: {e}")
         labels = _legend_labels(files)
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
