@@ -307,6 +307,25 @@ def test_main_rejects_unsupported_image_format_before_writing():
         assert os.listdir(tmp) == []
 
 
+def test_main_refuses_to_overwrite_an_input_file():
+    # --csv pointed at a data file used to replace the simulation output
+    # with the summary table.
+    with tempfile.TemporaryDirectory() as tmp:
+        data = os.path.join(tmp, "stress_strain_300K.txt")
+        with open(data, "w") as f:
+            f.write("# Fix print output\n0 0.0\n0.001 0.07\n0.002 0.14\n")
+        with open(data) as f:
+            before = f.read()
+        with pytest.raises(SystemExit):
+            _run_main("--no-plot", "--csv", data, data)
+        with pytest.raises(SystemExit):
+            _run_main("--no-plot", "--csv",
+                      os.path.join(tmp, ".", "stress_strain_300K.txt"), data)
+        with open(data) as f:
+            assert f.read() == before
+        assert os.listdir(tmp) == ["stress_strain_300K.txt"]
+
+
 def test_main_adds_png_to_a_bare_output_name():
     here = os.path.dirname(os.path.abspath(__file__))
     data = os.path.join(here, "stress_strain_300K.txt")

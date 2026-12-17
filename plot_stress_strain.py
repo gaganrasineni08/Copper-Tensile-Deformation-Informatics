@@ -15,7 +15,9 @@ is flagged, and its "peak" is just the highest stress reached. The CSV also
 has the highest stress anywhere on the curve (max_stress_GPa), which is
 above the yield peak when the curve climbs again after yielding. If
 --fit-strain is at or past a curve's yield peak, the modulus fit takes in
-plastic flow, so that row is marked in the table.
+plastic flow, so that row is marked in the table. An --csv or -o name that
+is one of the input files is refused, so a slip such as
+`--csv stress_strain_300K.txt` cannot overwrite a simulation run.
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -211,6 +213,10 @@ def main():
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
     if not files:
         ap.error("no stress_strain_*K.txt files found")
+    inputs = {os.path.realpath(f) for f in files}
+    if args.csv and os.path.realpath(args.csv) in inputs:
+        ap.error(f"--csv {args.csv} is one of the input files; "
+                 "writing the table there would overwrite its data")
 
     ax = None
     if not args.no_plot:
@@ -225,6 +231,8 @@ def main():
                 args.out, fig.canvas.get_supported_filetypes())
         except ValueError as e:
             ap.error(f"-o/--out: {e}")
+        if os.path.realpath(args.out) in inputs:
+            ap.error(f"-o/--out {args.out} is one of the input files")
         labels = _legend_labels(files)
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
