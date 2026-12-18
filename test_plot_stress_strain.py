@@ -167,8 +167,9 @@ def test_main_writes_summary_csv():
     assert list(rows[0]) == [
         "file", "temperature_K", "elastic_modulus_GPa",
         "yield_peak_GPa", "strain_at_peak", "energy_to_peak_GJ_per_m3",
-        "strain_rebuilt", "yielded", "max_stress_GPa",
+        "strain_rebuilt", "yielded", "max_stress_GPa", "fit_past_peak",
     ]
+    assert [r["fit_past_peak"] for r in rows] == ["False", "False", "False"]
     assert [r["yielded"] for r in rows] == ["True", "True", "True"]
     assert [round(float(r["elastic_modulus_GPa"]), 1) for r in rows] == [70.2, 57.2, 50.1]
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45, 5.07]
@@ -265,13 +266,21 @@ def test_main_flags_a_fit_window_past_the_yield_peak():
     for fit, flagged in (("0.1", True), ("0.02", False)):
         out = io.StringIO()
         argv = sys.argv
-        sys.argv = ["plot", "--no-plot", "--fit-strain", fit, data]
-        try:
-            with contextlib.redirect_stdout(out):
-                main()
-        finally:
-            sys.argv = argv
+        with tempfile.TemporaryDirectory() as tmp:
+            out_csv = os.path.join(tmp, "summary.csv")
+            sys.argv = ["plot", "--no-plot", "--fit-strain", fit,
+                        "--csv", out_csv, data]
+            try:
+                with contextlib.redirect_stdout(out):
+                    main()
+            finally:
+                sys.argv = argv
+            with open(out_csv, newline="") as f:
+                (row,) = list(csv.DictReader(f))
         assert (note in out.getvalue()) is flagged
+        # The CSV carries the same mark, so a table read back from it does
+        # not lose the warning.
+        assert row["fit_past_peak"] == str(flagged)
 
 
 def test_main_no_plot_writes_only_the_csv():

@@ -15,7 +15,8 @@ is flagged, and its "peak" is just the highest stress reached. The CSV also
 has the highest stress anywhere on the curve (max_stress_GPa), which is
 above the yield peak when the curve climbs again after yielding. If
 --fit-strain is at or past a curve's yield peak, the modulus fit takes in
-plastic flow, so that row is marked in the table. An --csv or -o name that
+plastic flow, so that row is marked in the table and has
+fit_past_peak = True in the CSV. An --csv or -o name that
 is one of the input files is refused, so a slip such as
 `--csv stress_strain_300K.txt` cannot overwrite a simulation run, and so
 is one --csv name that is also the -o name (the plot would replace the CSV).
@@ -252,6 +253,7 @@ def main():
         w = energy_to_peak(strain, stress, i)
         yielded = has_yielded(stress, args.drop_gpa)
         t = temperature(f)
+        fit_past_peak = yielded and e is not None and strain[i] <= args.fit_strain
         rows.append({
             "file": f,
             "temperature_K": t if t is not None else "",
@@ -262,12 +264,13 @@ def main():
             "strain_rebuilt": rebuilt,
             "yielded": yielded,
             "max_stress_GPa": round(float(np.max(stress)), 4),
+            "fit_past_peak": fit_past_peak,
         })
         e_txt = f"{e:>9.1f}" if e is not None else f"{'-':>9}"
         note = "  (strain rebuilt from row number)" if rebuilt else ""
         if not yielded:
             note += "  (no yield drop found: peak is the curve maximum)"
-        elif e is not None and strain[i] <= args.fit_strain:
+        elif fit_past_peak:
             note += "  (modulus fit window reaches past the yield peak)"
         print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         if ax is not None:
