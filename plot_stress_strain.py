@@ -17,7 +17,8 @@ above the yield peak when the curve climbs again after yielding. If
 --fit-strain is at or past a curve's yield peak, the modulus fit takes in
 plastic flow, so that row is marked in the table. An --csv or -o name that
 is one of the input files is refused, so a slip such as
-`--csv stress_strain_300K.txt` cannot overwrite a simulation run.
+`--csv stress_strain_300K.txt` cannot overwrite a simulation run, and so
+is one --csv name that is also the -o name (the plot would replace the CSV).
 
 Files written by the old version of in.cu_tensile.txt have a strain column
 that is ~0 on every row (see the README). For those the strain is rebuilt
@@ -233,6 +234,9 @@ def main():
             ap.error(f"-o/--out: {e}")
         if os.path.realpath(args.out) in inputs:
             ap.error(f"-o/--out {args.out} is one of the input files")
+        if args.csv and os.path.realpath(args.csv) == os.path.realpath(args.out):
+            ap.error(f"--csv and -o/--out both name {args.out}; the plot "
+                     "would be saved over the CSV table")
         labels = _legend_labels(files)
     print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")

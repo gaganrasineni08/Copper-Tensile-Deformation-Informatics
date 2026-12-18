@@ -326,6 +326,25 @@ def test_main_refuses_to_overwrite_an_input_file():
         assert os.listdir(tmp) == ["stress_strain_300K.txt"]
 
 
+def test_main_refuses_csv_and_plot_with_the_same_name():
+    # --csv out.svg -o out.svg used to write the table and then save the
+    # plot over it, so the CSV was silently lost.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "out.svg")
+        with pytest.raises(SystemExit):
+            _run_main("-o", out, "--csv", out, data)
+        # A bare -o name gets .png, so it no longer clashes with the CSV.
+        bare = os.path.join(tmp, "summary")
+        _run_main("-o", bare, "--csv", bare, data)
+        assert sorted(os.listdir(tmp)) == ["summary", "summary.png"]
+        # With --no-plot nothing is drawn, so the same name is fine.
+        _run_main("--no-plot", "-o", out, "--csv", out, data)
+        with open(out, newline="") as f:
+            assert next(csv.reader(f))[0] == "file"
+
+
 def test_main_adds_png_to_a_bare_output_name():
     here = os.path.dirname(os.path.abspath(__file__))
     data = os.path.join(here, "stress_strain_300K.txt")
