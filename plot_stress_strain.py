@@ -172,7 +172,14 @@ def _check_image_name(path, supported):
     as PNG with ".png" appended anyway, so this keeps the "saved ..." message
     true. An extension matplotlib cannot write (e.g. -o curves.txt, or
     -o summary.csv by mistake) is rejected here, before any file is read,
-    instead of ending the run with a traceback after the analysis."""
+    instead of ending the run with a traceback after the analysis.
+
+    A folder (-o results/, or the name of an existing folder) gets the
+    default name stress_strain.png inside it. Before, -o results/ became
+    "results/.png", a hidden file, and -o results (an existing folder) made
+    savefig fail with IsADirectoryError after the analysis had run."""
+    if path.endswith(("/", os.sep)) or os.path.isdir(path):
+        return os.path.join(path, "stress_strain.png")
     ext = os.path.splitext(path)[1].lstrip(".").lower()
     if not ext:
         return path + ".png"
@@ -188,7 +195,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
     ap.add_argument("-o", "--out", default="stress_strain.png", help="output image; the extension picks the format (.png, .pdf, .svg, "
-             "...), and a name with none gets .png")
+             "...), a name with none gets .png, and a folder gets "
+             "stress_strain.png inside it")
     ap.add_argument("--csv", help="also write the printed table to this CSV file")
     ap.add_argument(
         "--drop-gpa", type=float, default=1.0,

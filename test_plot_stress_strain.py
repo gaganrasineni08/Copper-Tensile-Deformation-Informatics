@@ -303,6 +303,21 @@ def test_check_image_name():
     assert _check_image_name("curves", supported) == "curves.png"
     with pytest.raises(ValueError, match=r"\.txt"):
         _check_image_name("curves.txt", supported)
+    assert _check_image_name("results/", supported) == os.path.join(
+        "results/", "stress_strain.png")
+
+
+def test_main_saves_into_an_output_folder():
+    # -o results/ used to save a hidden "results/.png", and -o naming an
+    # existing folder crashed in savefig after the analysis.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        _run_main("-o", tmp, data)
+        assert os.listdir(tmp) == ["stress_strain.png"]
+        new = os.path.join(tmp, "results") + os.sep
+        _run_main("-o", new, data)
+        assert os.listdir(new) == ["stress_strain.png"]
 
 
 def test_main_rejects_unsupported_image_format_before_writing():
