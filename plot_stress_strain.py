@@ -194,9 +194,9 @@ def _check_image_name(path, supported):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
-    ap.add_argument("-o", "--out", default="stress_strain.png", help="output image; the extension picks the format (.png, .pdf, .svg, "
+    ap.add_argument("-o", "--out", help="output image; the extension picks the format (.png, .pdf, .svg, "
              "...), a name with none gets .png, and a folder gets "
-             "stress_strain.png inside it")
+             "stress_strain.png inside it (default: stress_strain.png)")
     ap.add_argument("--csv", help="also write the printed table to this CSV file")
     ap.add_argument(
         "--drop-gpa", type=float, default=1.0,
@@ -227,6 +227,14 @@ def main():
     if args.csv and os.path.realpath(args.csv) in inputs:
         ap.error(f"--csv {args.csv} is one of the input files; "
                  "writing the table there would overwrite its data")
+
+    if args.no_plot and args.out is not None:
+        # Say so rather than leave the user looking for an image that was
+        # never drawn.
+        print(f"note: -o/--out {args.out} is ignored with --no-plot; "
+              "no image is saved", file=sys.stderr)
+    if args.out is None:
+        args.out = "stress_strain.png"
 
     ax = None
     if not args.no_plot:

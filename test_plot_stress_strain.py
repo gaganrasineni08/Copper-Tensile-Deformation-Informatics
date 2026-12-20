@@ -325,6 +325,22 @@ def test_main_table_columns_line_up_with_long_file_names():
         assert row[:e_end].split()[-1].replace(".", "").isdigit()
 
 
+def test_main_no_plot_notes_an_ignored_output_name():
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    for extra, noted in ((["-o", "curves.png"], True), ([], False)):
+        err = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", *extra, data]
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(err):
+                main()
+        finally:
+            sys.argv = argv
+        assert ("ignored with --no-plot" in err.getvalue()) is noted
+
+
 def test_check_image_name():
     supported = {"png": "", "pdf": "", "svg": ""}
     assert _check_image_name("curves.png", supported) == "curves.png"
