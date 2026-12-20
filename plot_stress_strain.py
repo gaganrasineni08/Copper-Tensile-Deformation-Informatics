@@ -247,7 +247,11 @@ def main():
             ap.error(f"--csv and -o/--out both name {args.out}; the plot "
                      "would be saved over the CSV table")
         labels = _legend_labels(files)
-    print(f"{'file':<26}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
+    # Widen the file column to the longest name, so a path such as
+    # runs/300K_old/stress_strain_300K.txt does not push its numbers out
+    # of line with the header and the other rows.
+    fw = max(26, max(len(f) for f in files) + 2)
+    print(f"{'file':<{fw}}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
     rows = []
     for f in files:
@@ -280,7 +284,7 @@ def main():
             note += "  (no yield drop found: peak is the curve maximum)"
         elif fit_past_peak:
             note += "  (modulus fit window reaches past the yield peak)"
-        print(f"{f:<26}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
+        print(f"{f:<{fw}}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         if ax is not None:
             (line,) = ax.plot(strain, stress, lw=1.2, label=labels[f])
             ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())

@@ -296,6 +296,35 @@ def test_main_no_plot_writes_only_the_csv():
     assert row["temperature_K"] == "300"
 
 
+def test_main_table_columns_line_up_with_long_file_names():
+    # A long path used to run into the E column, so its numbers no longer
+    # sat under the header.
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = os.path.join(tmp, "runs", "300K_old_equilibration")
+        os.makedirs(folder)
+        long_name = os.path.join(folder, "stress_strain_300K.txt")
+        with open(os.path.join(here, "stress_strain_300K.txt")) as src, \
+                open(long_name, "w") as dst:
+            dst.write(src.read())
+        short = os.path.join(here, "stress_strain_600K.txt")
+        out = io.StringIO()
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", long_name, short]
+        try:
+            with contextlib.redirect_stdout(out):
+                main()
+        finally:
+            sys.argv = argv
+    header, *rows = out.getvalue().splitlines()
+    assert len(rows) == 2
+    e_end = header.index("E (GPa)") + len("E (GPa)")
+    for row in rows:
+        # Each row's modulus ends exactly where the header's E column ends.
+        assert row[e_end - 1] != " " and row[e_end] == " "
+        assert row[:e_end].split()[-1].replace(".", "").isdigit()
+
+
 def test_check_image_name():
     supported = {"png": "", "pdf": "", "svg": ""}
     assert _check_image_name("curves.png", supported) == "curves.png"
