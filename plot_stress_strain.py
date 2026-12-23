@@ -4,6 +4,7 @@ Usage:
     python plot_stress_strain.py                 # all stress_strain_*K.txt here
     python plot_stress_strain.py -o curves.png stress_strain_300K.txt ...
     python plot_stress_strain.py --csv summary.csv   # also save the table
+    python plot_stress_strain.py --csv results/      # -> results/summary.csv
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
     python plot_stress_strain.py --fit-strain 0.01   # fit E over the first 1% only
     python plot_stress_strain.py --no-plot --csv summary.csv  # table only
@@ -197,7 +198,8 @@ def main():
     ap.add_argument("-o", "--out", help="output image; the extension picks the format (.png, .pdf, .svg, "
              "...), a name with none gets .png, and a folder gets "
              "stress_strain.png inside it (default: stress_strain.png)")
-    ap.add_argument("--csv", help="also write the printed table to this CSV file")
+    ap.add_argument("--csv", help="also write the printed table to this CSV file "
+                    "(a folder gets summary.csv inside it)")
     ap.add_argument(
         "--drop-gpa", type=float, default=1.0,
         help="how far (GPa) the stress must fall below its running maximum "
@@ -226,6 +228,11 @@ def main():
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
     if not files:
         ap.error("no stress_strain_*K.txt files found")
+    if args.csv and (args.csv.endswith(("/", os.sep)) or os.path.isdir(args.csv)):
+        # Like -o, a folder gets a default file name inside it. Before,
+        # --csv results/ ended the run with IsADirectoryError after every
+        # curve had been analysed.
+        args.csv = os.path.join(args.csv, "summary.csv")
     inputs = {os.path.realpath(f) for f in files}
     if args.csv and os.path.realpath(args.csv) in inputs:
         ap.error(f"--csv {args.csv} is one of the input files; "

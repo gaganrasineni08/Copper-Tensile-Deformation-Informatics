@@ -414,6 +414,21 @@ def test_main_refuses_csv_and_plot_with_the_same_name():
             assert next(csv.reader(f))[0] == "file"
 
 
+def test_main_saves_the_csv_into_a_folder():
+    # --csv <folder> used to fail with IsADirectoryError after the analysis.
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        _run_main("--no-plot", "--csv", tmp, data)
+        new = os.path.join(tmp, "results") + os.sep
+        _run_main("--no-plot", "--csv", new, data)
+        assert sorted(os.listdir(tmp)) == ["results", "summary.csv"]
+        for path in (os.path.join(tmp, "summary.csv"),
+                     os.path.join(new, "summary.csv")):
+            with open(path, newline="") as f:
+                assert next(csv.reader(f))[0] == "file"
+
+
 def test_main_adds_png_to_a_bare_output_name():
     here = os.path.dirname(os.path.abspath(__file__))
     data = os.path.join(here, "stress_strain_300K.txt")
