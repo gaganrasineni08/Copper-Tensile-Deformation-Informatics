@@ -427,6 +427,14 @@ def test_main_rejects_non_positive_fit_strain():
         _run_main("--fit-strain", "-0.01")
 
 
+def test_main_rejects_nan_and_inf_options():
+    # float() parses these, and nan slipped past the "> 0" check.
+    for opt in ("--drop-gpa", "--fit-strain"):
+        for bad in ("nan", "inf", "-inf"):
+            with pytest.raises(SystemExit):
+                _run_main(opt, bad)
+
+
 def test_first_yield_ignores_later_reloading_peak():
     # Rises to 9, drops to 3, then climbs to 10: the yield is the first peak.
     stress = np.array([0, 3, 6, 9, 8.5, 5, 3, 6, 10])

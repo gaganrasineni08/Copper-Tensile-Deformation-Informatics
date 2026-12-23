@@ -214,10 +214,13 @@ def main():
              "the image, so matplotlib is not needed",
     )
     args = ap.parse_args()
-    if args.drop_gpa <= 0:
-        ap.error("--drop-gpa must be greater than 0")
-    if args.fit_strain <= 0:
-        ap.error("--fit-strain must be greater than 0")
+    # float() accepts "nan" and "inf", and nan <= 0 is False, so check for
+    # finite values too: --drop-gpa nan made every curve "not yielded" and
+    # --fit-strain inf fitted the modulus over the whole curve, both silently.
+    if not np.isfinite(args.drop_gpa) or args.drop_gpa <= 0:
+        ap.error("--drop-gpa must be a number greater than 0")
+    if not np.isfinite(args.fit_strain) or args.fit_strain <= 0:
+        ap.error("--fit-strain must be a number greater than 0")
 
     files = _unique(args.files or glob.glob("stress_strain_*K.txt"))
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
