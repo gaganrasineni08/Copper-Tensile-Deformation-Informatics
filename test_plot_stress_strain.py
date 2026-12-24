@@ -543,3 +543,38 @@ if __name__ == "__main__":
         if name.startswith("test_"):
             fn()
             print("ok", name)
+
+
+def test_main_reads_a_folder_argument():
+    # A folder stands for the stress_strain_*K.txt files in it; other files
+    # there are left alone.
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        runs = os.path.join(tmp, "runs")
+        os.makedirs(runs)
+        for t in (900, 300):
+            with open(os.path.join(here, f"stress_strain_{t}K.txt")) as src, \
+                    open(os.path.join(runs, f"stress_strain_{t}K.txt"), "w") as dst:
+                dst.write(src.read())
+        with open(os.path.join(runs, "notes.txt"), "w") as f:
+            f.write("not data\n")
+        out_csv = os.path.join(tmp, "summary.csv")
+        _run_main("--no-plot", "--csv", out_csv, runs)
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert [r["temperature_K"] for r in rows] == ["300", "900"]
+    assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 5.07]
+
+
+def test_main_reports_a_folder_with_no_data_files():
+    with tempfile.TemporaryDirectory() as tmp:
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", tmp]
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(err), pytest.raises(SystemExit):
+                main()
+        finally:
+            sys.argv = argv
+    assert "folder has no stress_strain_*K.txt files" in err.getvalue()

@@ -3,6 +3,7 @@
 Usage:
     python plot_stress_strain.py                 # all stress_strain_*K.txt here
     python plot_stress_strain.py -o curves.png stress_strain_300K.txt ...
+    python plot_stress_strain.py runs/           # all stress_strain_*K.txt in runs/
     python plot_stress_strain.py --csv summary.csv   # also save the table
     python plot_stress_strain.py --csv results/      # -> results/summary.csv
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
@@ -138,6 +139,24 @@ def _make_parent_dir(path):
         os.makedirs(parent, exist_ok=True)
 
 
+def _expand_folders(paths):
+    """Replace each folder in paths by the stress_strain_*K.txt files in it,
+    in name order, so `python plot_stress_strain.py runs/` works like running
+    it inside runs/. Before, a folder was only reported as "is a folder" and
+    skipped. A folder with no such files is reported and left out."""
+    out = []
+    for p in paths:
+        if not os.path.isdir(p):
+            out.append(p)
+            continue
+        found = sorted(glob.glob(os.path.join(glob.escape(p), "stress_strain_*K.txt")))
+        if not found:
+            print(f"skipped {p}: folder has no stress_strain_*K.txt files",
+                  file=sys.stderr)
+        out.extend(found)
+    return out
+
+
 def _unique(paths):
     """Drop repeated input files, e.g. the 300 K file in
     `stress_strain_*K.txt stress_strain_300K.txt` or `./a.txt a.txt`, so a
@@ -194,7 +213,9 @@ def _check_image_name(path, supported):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("files", nargs="*", help="default: stress_strain_*K.txt")
+    ap.add_argument("files", nargs="*", help="data files or folders (a folder "
+                    "stands for its stress_strain_*K.txt files); "
+                    "default: stress_strain_*K.txt here")
     ap.add_argument("-o", "--out", help="output image; the extension picks the format (.png, .pdf, .svg, "
              "...), a name with none gets .png, and a folder gets "
              "stress_strain.png inside it (default: stress_strain.png)")
@@ -224,7 +245,10 @@ def main():
     if not np.isfinite(args.fit_strain) or args.fit_strain <= 0:
         ap.error("--fit-strain must be a number greater than 0")
 
-    files = _unique(args.files or glob.glob("stress_strain_*K.txt"))
+    if args.files:
+        files = _unique(_expand_folders(args.files))
+    else:
+        files = glob.glob("stress_strain_*K.txt")
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
     if not files:
         ap.error("no stress_strain_*K.txt files found")
