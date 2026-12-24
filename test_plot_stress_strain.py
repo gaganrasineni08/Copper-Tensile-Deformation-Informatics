@@ -578,3 +578,22 @@ def test_main_reports_a_folder_with_no_data_files():
         finally:
             sys.argv = argv
     assert "folder has no stress_strain_*K.txt files" in err.getvalue()
+
+
+def test_main_legend_ignores_skipped_files():
+    # A second 300 K file that turns out to be empty is skipped, so the one
+    # 300 K curve left keeps its short "300 K" label instead of its path.
+    import matplotlib.pyplot as plt
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    good = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        empty = os.path.join(tmp, "stress_strain_300K.txt")
+        with open(empty, "w") as f:
+            f.write("# Fix print output for fix def_print\n")
+        plt.close("all")
+        _run_main("-o", os.path.join(tmp, "c.png"), good, empty)
+        fig = plt.gcf()
+        texts = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+        plt.close(fig)
+    assert texts == ["300 K"]

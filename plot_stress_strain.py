@@ -288,20 +288,24 @@ def main():
         if args.csv and os.path.realpath(args.csv) == os.path.realpath(args.out):
             ap.error(f"--csv and -o/--out both name {args.out}; the plot "
                      "would be saved over the CSV table")
-        labels = _legend_labels(files)
     # Widen the file column to the longest name, so a path such as
     # runs/300K_old/stress_strain_300K.txt does not push its numbers out
     # of line with the header and the other rows.
     fw = max(26, max(len(f) for f in files) + 2)
     print(f"{'file':<{fw}}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
           f"{'W (GJ/m3)':>11}")
-    rows = []
+    loaded = []
     for f in files:
         try:
-            strain, stress, rebuilt = load(f)
+            loaded.append((f, *load(f)))
         except ValueError as e:
             print(f"skipped {e}", file=sys.stderr)
-            continue
+    # Label from the files that loaded: a skipped (empty or missing) second
+    # 300 K file must not turn the remaining 300 K curve's "300 K" label
+    # into its full path.
+    labels = _legend_labels([f for f, *_ in loaded])
+    rows = []
+    for f, strain, stress, rebuilt in loaded:
         i = first_yield(stress, args.drop_gpa)
         e = elastic_modulus(strain, stress, args.fit_strain)
         w = energy_to_peak(strain, stress, i)
