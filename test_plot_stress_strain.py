@@ -566,6 +566,23 @@ def test_main_reads_a_folder_argument():
     assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 5.07]
 
 
+def test_main_reads_lower_case_k_files_from_a_folder():
+    # stress_strain_600k.txt has a temperature (temperature() takes a lower-case
+    # k), so a folder argument must pick it up along with the upper-case names.
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        for t, name in ((300, "stress_strain_300K.txt"), (600, "stress_strain_600k.txt")):
+            with open(os.path.join(here, f"stress_strain_{t}K.txt")) as src, \
+                    open(os.path.join(tmp, name), "w") as dst:
+                dst.write(src.read())
+        out_csv = os.path.join(tmp, "out", "summary.csv")
+        _run_main("--no-plot", "--csv", out_csv, tmp)
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert [r["temperature_K"] for r in rows] == ["300", "600"]
+    assert [round(float(r["yield_peak_GPa"]), 2) for r in rows] == [9.46, 7.45]
+
+
 def test_main_reports_a_folder_with_no_data_files():
     with tempfile.TemporaryDirectory() as tmp:
         argv = sys.argv

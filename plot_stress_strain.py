@@ -39,6 +39,11 @@ import warnings
 import numpy as np
 
 STRAIN_PER_ROW = 0.001  # 100 steps * 0.001 ps * 0.01 ps^-1
+# Data files to pick up when no files are named, or inside a folder argument.
+# temperature() reads a lower-case k too (stress_strain_300k.txt, as in the
+# OVITO snapshot names), so the search takes both; before, such a file was
+# analysed when named on the command line but silently left out otherwise.
+DATA_GLOB = "stress_strain_*[Kk].txt"
 
 
 def load(path):
@@ -149,7 +154,7 @@ def _expand_folders(paths):
         if not os.path.isdir(p):
             out.append(p)
             continue
-        found = sorted(glob.glob(os.path.join(glob.escape(p), "stress_strain_*K.txt")))
+        found = sorted(glob.glob(os.path.join(glob.escape(p), DATA_GLOB)))
         if not found:
             print(f"skipped {p}: folder has no stress_strain_*K.txt files",
                   file=sys.stderr)
@@ -248,7 +253,7 @@ def main():
     if args.files:
         files = _unique(_expand_folders(args.files))
     else:
-        files = glob.glob("stress_strain_*K.txt")
+        files = glob.glob(DATA_GLOB)
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
     if not files:
         ap.error("no stress_strain_*K.txt files found")
