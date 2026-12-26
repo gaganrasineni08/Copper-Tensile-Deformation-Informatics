@@ -538,13 +538,6 @@ def test_committed_data_yield_peaks():
         assert abs(stress[first_yield(stress)] - gpa) < 0.01, t
 
 
-if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
-            fn()
-            print("ok", name)
-
-
 def test_main_reads_a_folder_argument():
     # A folder stands for the stress_strain_*K.txt files in it; other files
     # there are left alone.
@@ -614,3 +607,10 @@ def test_main_legend_ignores_skipped_files():
         texts = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
         plt.close(fig)
     assert texts == ["300 K"]
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn()
+            print("ok", name)
