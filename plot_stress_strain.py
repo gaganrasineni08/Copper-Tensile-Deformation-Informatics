@@ -77,7 +77,10 @@ def load(path):
     strain, stress = data[finite, 0], data[finite, 1]
     rebuilt = bool(np.all(np.abs(strain) < 1e-9)) and len(strain) > 1
     if rebuilt:
-        strain = STRAIN_PER_ROW * np.arange(len(strain))
+        # Use each kept row's position in the file, not in the filtered
+        # array: a nan row in the middle must not shift every later row's
+        # strain back by one step.
+        strain = STRAIN_PER_ROW * np.nonzero(finite)[0]
     return strain, stress, rebuilt
 
 

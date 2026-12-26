@@ -90,6 +90,21 @@ def test_load_drops_nan_rows():
     assert first_yield(stress) == 1
 
 
+def test_load_rebuilt_strain_skips_over_a_nan_row():
+    # Old files have a ~0 strain column, so strain comes from the row
+    # number. A nan row in the middle is dropped, but the rows after it keep
+    # the strain of their place in the file.
+    path = _write([(0, 0.1), (0, 0.2), (0, "nan"), (0, 0.4)])
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            strain, stress, rebuilt = load(path)
+    finally:
+        os.remove(path)
+    assert rebuilt
+    assert np.allclose(strain, [0, STRAIN_PER_ROW, 3 * STRAIN_PER_ROW])
+    assert np.allclose(stress, [0.1, 0.2, 0.4])
+
+
 def test_load_rejects_all_nan_file():
     path = _write([("nan", "nan"), ("nan", "nan")])
     try:
