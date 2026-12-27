@@ -13,7 +13,8 @@ Usage:
 The table and CSV give, per curve, the elastic modulus, the first yield
 peak and the strain at it, and the energy absorbed up to that peak. A curve
 that never drops more than --drop-gpa below its maximum has not yielded; it
-is flagged, and its "peak" is just the highest stress reached. The CSV also
+is flagged, and its "peak" is just the highest stress reached (drawn as a
+hollow marker in the plot instead of a filled one). The CSV also
 has the highest stress anywhere on the curve (max_stress_GPa), which is
 above the yield peak when the curve climbs again after yielding. If
 --fit-strain is at or past a curve's yield peak, the modulus fit takes in
@@ -341,7 +342,11 @@ def main():
         print(f"{f:<{fw}}{e_txt}{stress[i]:>18.3f}{strain[i]:>11.3f}{w:>11.3f}{note}")
         if ax is not None:
             (line,) = ax.plot(strain, stress, lw=1.2, label=labels[f])
-            ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color())
+            # A curve with no yield drop gets a hollow marker: its "peak" is
+            # only the highest stress reached, as the table note says, and a
+            # filled dot would read as a yield point in the plot.
+            ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color(),
+                    mfc=line.get_color() if yielded else "none")
 
     if not rows:
         ap.error("none of the files had any data rows")

@@ -624,6 +624,28 @@ def test_main_legend_ignores_skipped_files():
     assert texts == ["300 K"]
 
 
+def test_main_hollow_marker_when_not_yielded():
+    # 300 K yields with the default threshold (filled dot); with --drop-gpa
+    # 100 it never drops that far, so its "peak" is drawn hollow.
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    faces = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for extra in ([], ["--drop-gpa", "100"]):
+            plt.close("all")
+            _run_main("-o", os.path.join(tmp, "c.png"), *extra, data)
+            marker = plt.gcf().axes[0].get_lines()[1]
+            faces.append(marker.get_markerfacecolor())
+            plt.close("all")
+    assert faces[0] != "none"
+    assert faces[1] == "none"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
