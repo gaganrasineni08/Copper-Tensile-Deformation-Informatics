@@ -646,6 +646,32 @@ def test_main_hollow_marker_when_not_yielded():
     assert faces[1] == "none"
 
 
+def test_main_default_glob_finds_both_k_cases():
+    # With no file arguments main() searches the current folder. It must
+    # pick up a lower-case k file next to the usual upper-case K ones, and
+    # leave out files that are not stress_strain_*K.txt.
+    import shutil
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    cwd = os.getcwd()
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copy(os.path.join(here, "stress_strain_300K.txt"), tmp)
+        shutil.copy(os.path.join(here, "stress_strain_900K.txt"),
+                    os.path.join(tmp, "stress_strain_600k.txt"))
+        shutil.copy(os.path.join(here, "stress_strain_900K.txt"),
+                    os.path.join(tmp, "other_900K.txt"))
+        os.chdir(tmp)
+        try:
+            _run_main("--no-plot", "--csv", "summary.csv")
+            with open("summary.csv", newline="") as f:
+                rows = list(csv.DictReader(f))
+        finally:
+            os.chdir(cwd)
+    assert [r["file"] for r in rows] == [
+        "stress_strain_300K.txt", "stress_strain_600k.txt"]
+    assert [r["temperature_K"] for r in rows] == ["300", "600"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
