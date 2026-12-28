@@ -54,8 +54,9 @@ def load(path):
     blows up) are dropped, so they cannot poison the running maximum or the
     modulus fit. Raises ValueError for a file with no usable data rows or
     fewer than two columns, e.g. the header-only file left behind when a
-    LAMMPS run is stopped early, and for a file that is missing or cannot be
-    read (a mistyped name, a folder), so main() reports and skips it like an
+    LAMMPS run is stopped early, for a file that is missing or cannot be
+    read (a mistyped name, a folder), and for one with a non-numeric line or
+    a row cut short, always naming the file, so main() reports and skips it like an
     empty file instead of stopping the whole run with a traceback."""
     if os.path.isdir(path):
         raise ValueError(f"{path}: is a folder, not a data file")
@@ -67,6 +68,13 @@ def load(path):
         raise ValueError(f"{path}: file not found") from e
     except OSError as e:
         raise ValueError(f"{path}: cannot be read ({e.strerror or e})") from e
+    except ValueError as e:
+        # A text line without a leading # (e.g. a hand-written
+        # "strain stress" header) or a last row cut short when a run was
+        # killed mid-write. numpy's message names only the row and column,
+        # so add the file: before, main() printed "skipped could not
+        # convert string 'Step' to float64 ..." with no hint of which file.
+        raise ValueError(f"{path}: not a strain/stress table ({e})") from e
     if data.shape[0] == 0 or data.shape[1] < 2:
         raise ValueError(f"{path}: no strain/stress rows found")
     finite = np.isfinite(data[:, 0]) & np.isfinite(data[:, 1])

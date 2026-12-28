@@ -143,6 +143,22 @@ def test_load_rejects_missing_file_and_folder():
             load(tmp)
 
 
+def test_load_names_the_file_for_unreadable_rows():
+    # A header line without "#" and a last row cut short (a run killed
+    # mid-write) both make numpy raise; the error must say which file.
+    with tempfile.TemporaryDirectory() as tmp:
+        header = os.path.join(tmp, "stress_strain_300K.txt")
+        with open(header, "w") as f:
+            f.write("strain stress\n0.000 0.1\n0.001 0.2\n")
+        cut = os.path.join(tmp, "stress_strain_600K.txt")
+        with open(cut, "w") as f:
+            f.write("# Fix print output\n0.000 0.1\n0.001 0.2\n0.002\n")
+        for path in (header, cut):
+            with pytest.raises(ValueError, match="not a strain/stress table") as e:
+                load(path)
+            assert path in str(e.value)
+
+
 def test_main_skips_missing_file():
     # A mistyped name is reported and skipped; the good curve is still analysed.
     here = os.path.dirname(os.path.abspath(__file__))
