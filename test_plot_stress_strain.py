@@ -688,6 +688,34 @@ def test_main_default_glob_finds_both_k_cases():
     assert [r["temperature_K"] for r in rows] == ["300", "600"]
 
 
+def test_main_expands_a_wildcard_argument():
+    # cmd and PowerShell do not expand stress_strain_*K.txt, so main() must:
+    # the pattern stands for the matching files, and one matching nothing
+    # is still reported by name and skipped.
+    import shutil
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        for t in (900, 300):
+            shutil.copy(os.path.join(here, f"stress_strain_{t}K.txt"), tmp)
+        out_csv = os.path.join(tmp, "out", "summary.csv")
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", "--csv", out_csv,
+                    os.path.join(tmp, "stress_strain_*K.txt"),
+                    os.path.join(tmp, "nothing_*.txt")]
+        err = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(err):
+                main()
+        finally:
+            sys.argv = argv
+        with open(out_csv, newline="") as f:
+            rows = list(csv.DictReader(f))
+    assert [r["temperature_K"] for r in rows] == ["300", "900"]
+    assert "nothing_*.txt: file not found" in err.getvalue()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

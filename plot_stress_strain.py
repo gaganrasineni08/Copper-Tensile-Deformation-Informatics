@@ -4,6 +4,7 @@ Usage:
     python plot_stress_strain.py                 # all stress_strain_*K.txt here
     python plot_stress_strain.py -o curves.png stress_strain_300K.txt ...
     python plot_stress_strain.py runs/           # all stress_strain_*K.txt in runs/
+    python plot_stress_strain.py "runs/*_300K.txt"   # wildcards work in cmd/PowerShell too
     python plot_stress_strain.py --csv summary.csv   # also save the table
     python plot_stress_strain.py --csv results/      # -> results/summary.csv
     python plot_stress_strain.py --drop-gpa 0.5      # stricter yield-drop threshold
@@ -174,6 +175,25 @@ def _expand_folders(paths):
     return out
 
 
+def _expand_patterns(paths):
+    """Expand wildcard arguments such as stress_strain_*K.txt, in name order.
+
+    A Unix shell does this before Python starts, but the Windows shells (cmd
+    and PowerShell) pass the pattern through as it is, so there the usage
+    example `python plot_stress_strain.py stress_strain_*K.txt` was skipped
+    as "file not found". An argument that is an existing file or folder is
+    kept as it is, even if its name has a * or ? in it, and a pattern that
+    matches nothing is kept too, so load() still reports it by name."""
+    out = []
+    for p in paths:
+        if os.path.exists(p) or not glob.has_magic(p):
+            out.append(p)
+            continue
+        found = sorted(glob.glob(p))
+        out.extend(found if found else [p])
+    return out
+
+
 def _unique(paths):
     """Drop repeated input files, e.g. the 300 K file in
     `stress_strain_*K.txt stress_strain_300K.txt` or `./a.txt a.txt`, so a
@@ -263,7 +283,7 @@ def main():
         ap.error("--fit-strain must be a number greater than 0")
 
     if args.files:
-        files = _unique(_expand_folders(args.files))
+        files = _unique(_expand_folders(_expand_patterns(args.files)))
     else:
         files = glob.glob(DATA_GLOB)
     files.sort(key=lambda f: (temperature(f) is None, temperature(f) or 0, f))
