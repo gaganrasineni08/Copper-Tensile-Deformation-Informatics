@@ -225,6 +225,37 @@ def test_main_writes_summary_csv():
     assert [round(float(r["max_stress_GPa"]), 2) for r in rows] == [9.46, 8.01, 6.37]
 
 
+def test_main_writes_csv_as_utf8_for_non_ascii_paths():
+    # Stand in for a Windows code page that cannot encode the folder name:
+    # the CSV must still be written, as UTF-8, whatever the locale says.
+    import builtins
+
+    real_open = builtins.open
+
+    def cp1252_open(file, mode="r", *a, **kw):
+        if "w" in mode and "b" not in mode and kw.get("encoding") is None:
+            kw["encoding"] = "cp1252"
+        return real_open(file, mode, *a, **kw)
+
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        runs = os.path.join(tmp, "\u0924\u093e\u092a")  # Devanagari folder name
+        os.mkdir(runs)
+        data = os.path.join(runs, "stress_strain_300K.txt")
+        with open(os.path.join(here, "stress_strain_300K.txt")) as src, \
+                open(data, "w") as dst:
+            dst.write(src.read())
+        out_csv = os.path.join(tmp, "summary.csv")
+        builtins.open = cp1252_open
+        try:
+            _run_main("--no-plot", "--csv", out_csv, data)
+        finally:
+            builtins.open = real_open
+        with open(out_csv, newline="", encoding="utf-8") as f:
+            (row,) = list(csv.DictReader(f))
+    assert row["file"] == data and row["temperature_K"] == "300"
+
+
 def _run_main(*args):
     argv = sys.argv
     sys.argv = ["plot", *args]

@@ -387,7 +387,11 @@ def main():
 
     if args.csv:
         _make_parent_dir(args.csv)
-        with open(args.csv, "w", newline="") as fh:
+        # Always UTF-8: the file column holds the paths as given, and on
+        # Windows the default code page (cp1252) cannot encode names such
+        # as runs/तापमान/..., which ended the run with UnicodeEncodeError
+        # after every curve had been analysed.
+        with open(args.csv, "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
