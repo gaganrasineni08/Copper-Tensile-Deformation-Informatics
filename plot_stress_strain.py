@@ -64,7 +64,13 @@ def load(path):
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", UserWarning)  # numpy's "Empty input file"
-            data = np.loadtxt(path, comments="#", ndmin=2)
+            # utf-8-sig skips the byte-order mark that Windows Notepad and
+            # PowerShell's `Set-Content -Encoding utf8` put at the start of a
+            # file. Before, numpy read it as part of the first value, so a
+            # data file edited or re-saved that way was skipped as "not a
+            # strain/stress table" (and its leading "# ..." line was not
+            # seen as a comment).
+            data = np.loadtxt(path, comments="#", ndmin=2, encoding="utf-8-sig")
     except FileNotFoundError as e:
         raise ValueError(f"{path}: file not found") from e
     except OSError as e:

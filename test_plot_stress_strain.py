@@ -159,6 +159,22 @@ def test_load_names_the_file_for_unreadable_rows():
             assert path in str(e.value)
 
 
+def test_load_reads_files_with_a_utf8_byte_order_mark():
+    # Notepad and PowerShell's Set-Content -Encoding utf8 start the file with
+    # a BOM; it must not turn the comment line or the first value into junk.
+    with tempfile.TemporaryDirectory() as tmp:
+        commented = os.path.join(tmp, "stress_strain_300K.txt")
+        with open(commented, "w", encoding="utf-8-sig") as f:
+            f.write("# Fix print output\n0 0.1\n0 0.2\n0 0.3\n")
+        bare = os.path.join(tmp, "stress_strain_600K.txt")
+        with open(bare, "w", encoding="utf-8-sig") as f:
+            f.write("0.000 0.1\n0.001 0.2\n0.002 0.3\n")
+        strain, stress, rebuilt = load(commented)
+        assert rebuilt and list(stress) == [0.1, 0.2, 0.3]
+        strain, stress, rebuilt = load(bare)
+        assert not rebuilt and list(strain) == [0.0, 0.001, 0.002]
+
+
 def test_main_skips_missing_file():
     # A mistyped name is reported and skipped; the good curve is still analysed.
     here = os.path.dirname(os.path.abspath(__file__))
