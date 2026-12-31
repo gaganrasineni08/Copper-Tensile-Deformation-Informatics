@@ -4,9 +4,17 @@ on:
   push:
   pull_request:
 
+# The job only reads the code and uploads an artifact, so the token it
+# gets needs no write access to the repository.
+permissions:
+  contents: read
+
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    # The whole job takes about a minute; stop a hung run long before
+    # GitHub's 6-hour default.
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
