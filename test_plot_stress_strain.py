@@ -256,6 +256,33 @@ def test_main_writes_csv_as_utf8_for_non_ascii_paths():
     assert row["file"] == data and row["temperature_K"] == "300"
 
 
+def test_main_prints_non_ascii_paths_on_a_cp1252_stdout():
+    # Stand in for Windows output redirected to a file or pipe, which uses
+    # the cp1252 code page: the table must still print, with the folder
+    # name escaped, instead of raising UnicodeEncodeError mid-table.
+    here = os.path.dirname(os.path.abspath(__file__))
+    with tempfile.TemporaryDirectory() as tmp:
+        runs = os.path.join(tmp, "\u0924\u093e\u092a")  # Devanagari folder name
+        os.mkdir(runs)
+        data = os.path.join(runs, "stress_strain_300K.txt")
+        with open(os.path.join(here, "stress_strain_300K.txt")) as src, \
+                open(data, "w") as dst:
+            dst.write(src.read())
+        raw = io.BytesIO()
+        out = io.TextIOWrapper(raw, encoding="cp1252")
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", data]
+        try:
+            with contextlib.redirect_stdout(out):
+                main()
+        finally:
+            sys.argv = argv
+        out.flush()
+        text = raw.getvalue().decode("cp1252")
+    assert "\\u0924\\u093e\\u092a" in text
+    assert "9.456" in text  # the 300 K yield peak still printed
+
+
 def _run_main(*args):
     argv = sys.argv
     sys.argv = ["plot", *args]

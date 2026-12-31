@@ -254,7 +254,22 @@ def _check_image_name(path, supported):
     return path
 
 
+def _safe_stdout():
+    """Let the table print file names the console cannot encode.
+
+    On Windows, output that is redirected or piped (`> table.txt`,
+    `| findstr 300`) uses the locale code page, usually cp1252, so a path
+    with a non-ASCII folder name (Hindi or Telugu letters, say) in the file
+    column ended the run with UnicodeEncodeError halfway through the table.
+    Such
+    characters are now written as \\u escapes instead, as Python already
+    does on stderr; the CSV keeps the real name (it is always UTF-8)."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
+
 def main():
+    _safe_stdout()
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("files", nargs="*", help="data files or folders (a folder "
                     "stands for its stress_strain_*K.txt files); "
