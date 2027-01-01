@@ -509,10 +509,11 @@ def test_main_refuses_csv_and_plot_with_the_same_name():
         out = os.path.join(tmp, "out.svg")
         with pytest.raises(SystemExit):
             _run_main("-o", out, "--csv", out, data)
-        # A bare -o name gets .png, so it no longer clashes with the CSV.
+        # A bare name gets .png for -o and .csv for --csv, so they no
+        # longer clash.
         bare = os.path.join(tmp, "summary")
         _run_main("-o", bare, "--csv", bare, data)
-        assert sorted(os.listdir(tmp)) == ["summary", "summary.png"]
+        assert sorted(os.listdir(tmp)) == ["summary.csv", "summary.png"]
         # With --no-plot nothing is drawn, so the same name is fine.
         _run_main("--no-plot", "-o", out, "--csv", out, data)
         with open(out, newline="") as f:
@@ -540,6 +541,19 @@ def test_main_adds_png_to_a_bare_output_name():
     with tempfile.TemporaryDirectory() as tmp:
         _run_main("-o", os.path.join(tmp, "curves"), data)
         assert os.listdir(tmp) == ["curves.png"]
+
+
+def test_main_adds_csv_to_a_bare_csv_name():
+    # --csv summary used to write a file named just "summary".
+    here = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(here, "stress_strain_300K.txt")
+    with tempfile.TemporaryDirectory() as tmp:
+        _run_main("--no-plot", "--csv", os.path.join(tmp, "summary"), data)
+        # A name that already has an extension is kept as it is.
+        _run_main("--no-plot", "--csv", os.path.join(tmp, "table.tsv"), data)
+        assert sorted(os.listdir(tmp)) == ["summary.csv", "table.tsv"]
+        with open(os.path.join(tmp, "summary.csv"), newline="") as f:
+            assert next(csv.reader(f))[0] == "file"
 
 
 def test_main_rejects_non_positive_fit_strain():

@@ -278,7 +278,8 @@ def main():
              "...), a name with none gets .png, and a folder gets "
              "stress_strain.png inside it (default: stress_strain.png)")
     ap.add_argument("--csv", help="also write the printed table to this CSV file "
-                    "(a folder gets summary.csv inside it)")
+                    "(a name with no extension gets .csv, and a folder "
+                    "gets summary.csv inside it)")
     ap.add_argument(
         "--drop-gpa", type=float, default=1.0,
         help="how far (GPa) the stress must fall below its running maximum "
@@ -315,6 +316,11 @@ def main():
         # --csv results/ ended the run with IsADirectoryError after every
         # curve had been analysed.
         args.csv = os.path.join(args.csv, "summary.csv")
+    elif args.csv and not os.path.splitext(args.csv)[1]:
+        # Like -o, a bare name gets the extension added: --csv summary used
+        # to write a file called just "summary", which Excel and the file
+        # manager do not open as a table.
+        args.csv += ".csv"
     inputs = {os.path.realpath(f) for f in files}
     if args.csv and os.path.realpath(args.csv) in inputs:
         ap.error(f"--csv {args.csv} is one of the input files; "
