@@ -175,6 +175,25 @@ def test_load_reads_files_with_a_utf8_byte_order_mark():
         assert not rebuilt and list(strain) == [0.0, 0.001, 0.002]
 
 
+def test_main_prints_no_table_header_when_every_file_is_skipped():
+    with tempfile.TemporaryDirectory() as tmp:
+        empty = os.path.join(tmp, "stress_strain_600K.txt")
+        with open(empty, "w") as f:
+            f.write("# Fix print output for fix def_print\n")
+        out, err = io.StringIO(), io.StringIO()
+        argv = sys.argv
+        sys.argv = ["plot", "--no-plot", empty, os.path.join(tmp, "gone.txt")]
+        try:
+            with contextlib.redirect_stdout(out), \
+                    contextlib.redirect_stderr(err), pytest.raises(SystemExit):
+                main()
+        finally:
+            sys.argv = argv
+    assert out.getvalue() == ""
+    assert "none of the files had any data rows" in err.getvalue()
+    assert "gone.txt: file not found" in err.getvalue()
+
+
 def test_main_skips_missing_file():
     # A mistyped name is reported and skipped; the good curve is still analysed.
     here = os.path.dirname(os.path.abspath(__file__))

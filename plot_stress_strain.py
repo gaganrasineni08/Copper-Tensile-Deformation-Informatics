@@ -355,15 +355,20 @@ def main():
     # Widen the file column to the longest name, so a path such as
     # runs/300K_old/stress_strain_300K.txt does not push its numbers out
     # of line with the header and the other rows.
-    fw = max(26, max(len(f) for f in files) + 2)
-    print(f"{'file':<{fw}}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
-          f"{'W (GJ/m3)':>11}")
     loaded = []
     for f in files:
         try:
             loaded.append((f, *load(f)))
         except ValueError as e:
             print(f"skipped {e}", file=sys.stderr)
+    if not loaded:
+        # Stop before the table header: when every file was skipped, the
+        # header used to be printed with no rows under it, which read as if
+        # the analysis had run and found nothing.
+        ap.error("none of the files had any data rows")
+    fw = max(26, max(len(f) for f, *_ in loaded) + 2)
+    print(f"{'file':<{fw}}{'E (GPa)':>9}{'yield peak (GPa)':>18}{'at strain':>11}"
+          f"{'W (GJ/m3)':>11}")
     # Label from the files that loaded: a skipped (empty or missing) second
     # 300 K file must not turn the remaining 300 K curve's "300 K" label
     # into its full path.
@@ -402,9 +407,6 @@ def main():
             # filled dot would read as a yield point in the plot.
             ax.plot(strain[i], stress[i], "o", ms=4, color=line.get_color(),
                     mfc=line.get_color() if yielded else "none")
-
-    if not rows:
-        ap.error("none of the files had any data rows")
 
     if args.csv:
         _make_parent_dir(args.csv)
